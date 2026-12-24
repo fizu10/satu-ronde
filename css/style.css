@@ -1,0 +1,151 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f5;
+  --surface: #e3e8e6;
+  --text: #18201e;
+  --muted: #55605c;
+  --line: #7d8985;
+  --round: #0b6b57;
+  --on-round: #ffffff;
+  --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131716;
+    --surface: #262d2b;
+    --text: #e9eeec;
+    --muted: #a5b0ac;
+    --line: #73807b;
+    --round: #6fd3b8;
+    --on-round: #06231c;
+    --error: #ffb4ab;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+main {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.view {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding:
+    calc(20px + env(safe-area-inset-top))
+    calc(20px + env(safe-area-inset-right))
+    calc(20px + env(safe-area-inset-bottom))
+    calc(20px + env(safe-area-inset-left));
+}
+
+.middle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+}
+.middle.center { align-items: center; text-align: center; }
+
+.actions { display: grid; gap: 12px; }
+
+.muted { color: var(--muted); }
+.error { color: var(--error); margin-top: 8px; }
+.update { margin-top: 4px; }
+
+.focus-name {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.step { font-size: 1.125rem; overflow-wrap: anywhere; }
+.center .focus-name { font-size: 1.375rem; }
+.center .step { font-size: 1rem; color: var(--muted); }
+
+.button {
+  min-height: 56px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.button.primary { background: var(--round); color: var(--on-round); }
+.button:active { opacity: .85; }
+
+.text-button {
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--round);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible { outline: 3px solid var(--round); outline-offset: 3px; }
+
+.dial {
+  position: relative;
+  width: min(68vw, 40vh, 280px);
+  aspect-ratio: 1;
+  margin-bottom: 16px;
+}
+.dial svg { width: 100%; height: 100%; display: block; }
+.dial circle { fill: none; stroke-width: 10; }
+.dial-track { stroke: var(--surface); }
+.dial-left { stroke: var(--round); }
+.time {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(3rem, 17vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.field { width: 100%; display: grid; gap: 6px; margin-top: 16px; }
+.field label { font-weight: 600; }
+.field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dial-left { transition: stroke-dashoffset 1s linear; }
+}
