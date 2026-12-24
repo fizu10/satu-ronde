@@ -29,6 +29,7 @@ const MAX_DOTS = 5;
 let view = null; // salah satu kunci HEADINGS
 let viewShownAt = -Infinity;
 let shownFocusId = null; // pilihan `Ganti`, sengaja tidak disimpan
+let useChosenTime = false; // pakai durasi pilihan walau sedang mode kembali
 let runningId = null; // sesi berjalan yang sedang tampil
 let doneFocusId = null;
 let gameWasRunning = false; // agar pengingat hanya dikirim saat rencana baru saja habis
@@ -113,6 +114,15 @@ function statusText({ rounds, minutes }) {
   return 'Belum ada ronde hari ini. Satu saja cukup.';
 }
 
+function homeSec(now) {
+  return useChosenTime ? L.roundMinutes(store.state) * 60 : L.offeredSec(store.state, now);
+}
+
+/** Mode kembali menawarkan 5 menit, padahal pengguna memilih durasi lain. */
+function isShortened(now) {
+  return homeSec(now) !== L.roundMinutes(store.state) * 60;
+}
+
 function renderHome(now) {
   const { state, problem } = store;
   const focus = shownFocus();
@@ -120,8 +130,9 @@ function renderHome(now) {
   setText('home-status', statusText(L.todaySummary(state, now)));
   setText('home-focus', focus.name);
   setText('home-step', focus.next_step);
-  setText('btn-start', `Mulai ${L.offeredSec(state, now) / 60} menit`);
-  $('home-return').hidden = !returning;
+  setText('btn-start', `Mulai ${homeSec(now) / 60} menit`);
+  $('home-return').hidden = !returning || useChosenTime;
+  setText('btn-time', isShortened(now) ? `Pakai ${L.roundMinutes(state)} menit` : 'Ubah waktu');
   $('btn-swap').hidden = L.suggestFocuses(state).length < 2;
   $('home-problem').hidden = !problem;
   $('btn-restore').hidden = problem !== 'broken';
@@ -191,6 +202,7 @@ function openDone(focusId) {
 
 function goHome() {
   shownFocusId = null;
+  useChosenTime = false;
   renderHome(nowSec());
   show('home');
 }
@@ -428,7 +440,16 @@ document.addEventListener('click', (event) => {
   event.stopPropagation();
 }, true);
 
-$('btn-start').addEventListener('click', () => startSession('round', shownFocus().id));
+$('btn-start').addEventListener('click', () => {
+  startSession('round', shownFocus().id, homeSec(nowSec()));
+});
+
+$('btn-time').addEventListener('click', () => {
+  const now = nowSec();
+  if (!isShortened(now)) return openSettings();
+  useChosenTime = true;
+  renderHome(now);
+});
 
 $('btn-swap').addEventListener('click', () => {
   const list = L.suggestFocuses(store.state);
@@ -548,8 +569,8 @@ for (const svg of document.querySelectorAll('.enso-pale')) drawEnso(svg, 1);
 drawWaves();
 
 function tick() {
+  setTimeout(tick, 1000 - (Date.now() % 1000) + 5); // dijadwalkan dulu, agar detak tidak putus jika sync gagal
   sync();
-  setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
 }
 
 tick();

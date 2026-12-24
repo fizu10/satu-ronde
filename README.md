@@ -54,6 +54,10 @@ Jika `adb` tidak dikenali, pakai lokasi lengkapnya. Dengan Android Studio biasan
 
 Taruh ikonnya tepat di sebelah game yang paling sering kamu buka.
 
+## Durasi ronde
+
+Bawaannya 10 menit. Ubah di **Atur > Durasi ronde**, dari 5 sampai 90 menit. Pilihan ini tersimpan per perangkat.
+
 ## Musik latar
 
 Musik menyala otomatis saat ronde dan bisa dimatikan di layar ronde. Pilihannya diingat. Musik dibuat langsung oleh aplikasi (`js/music.js`), jadi tetap jalan offline.

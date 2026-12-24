@@ -34,7 +34,10 @@
         <span class="kanji" lang="ja" aria-hidden="true">一歩ずつ</span>
         <h1 id="home-focus" class="title" tabindex="-1"></h1>
         <p id="home-step" class="step"></p>
-        <button id="btn-swap" class="text-button" type="button">Ganti</button>
+        <div class="links">
+          <button id="btn-swap" class="text-button" type="button">Ganti</button>
+          <button id="btn-time" class="text-button" type="button"></button>
+        </div>
       </div>
       <div class="actions">
         <p id="home-return" class="muted" hidden>Mulai dari yang kecil: 5 menit.</p>
@@ -155,6 +158,14 @@
     <section id="view-settings" class="view" hidden>
       <span class="kanji" lang="ja" aria-hidden="true">設定</span>
       <h1 id="settings-title" class="title" tabindex="-1">Atur</h1>
+
+      <h2 id="time-title">Durasi ronde</h2>
+      <div class="stepper" role="group" aria-labelledby="time-title">
+        <button id="time-less" class="button" type="button" aria-label="Kurangi 5 menit">−</button>
+        <output id="time-value"></output>
+        <button id="time-more" class="button" type="button" aria-label="Tambah 5 menit">+</button>
+      </div>
+      <p class="muted">Setelah beberapa hari jeda, ronde pertama ditawarkan 5 menit dulu.</p>
 
       <h2>Fokus aktif</h2>
       <div id="focus-active" class="rows"></div>

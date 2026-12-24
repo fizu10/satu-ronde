@@ -1,5 +1,5 @@
 // Naikkan angka ini setiap kali ada file aplikasi yang berubah.
-const VERSION = 3;
+const VERSION = 4;
 
 const PREFIX = 'satu-ronde-';
 const CACHE = `${PREFIX}${VERSION}`;

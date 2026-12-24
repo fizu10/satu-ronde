@@ -96,7 +96,15 @@ export function createSettings(store, nowSec) {
     return row;
   }
 
+  function renderTime() {
+    const minutes = L.roundMinutes(store.state);
+    $('time-value').textContent = `${minutes} menit`;
+    $('time-less').disabled = minutes <= L.MIN_MIN;
+    $('time-more').disabled = minutes >= L.MAX_MIN;
+  }
+
   function render() {
+    renderTime();
     for (const [id, isActive] of [['focus-active', true], ['focus-archived', false]]) {
       const list = L.listFocuses(store.state, isActive);
       $(id).replaceChildren(...list.map((f, i) => focusRow(f, i, list.length)));
@@ -171,6 +179,13 @@ export function createSettings(store, nowSec) {
   }
 
   // ---------- Interaksi ----------
+
+  for (const [id, step] of [['time-less', -L.STEP_MIN], ['time-more', L.STEP_MIN]]) {
+    $(id).addEventListener('click', () => {
+      apply((s) => L.setRoundMinutes(s, L.roundMinutes(s) + step));
+      renderTime();
+    });
+  }
 
   $('add-form').addEventListener('submit', (event) => {
     event.preventDefault();

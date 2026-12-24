@@ -81,6 +81,24 @@ describe('mode kembali', () => {
   });
 });
 
+describe('durasi pilihan', () => {
+  const done = () => withSessions(round('baca', NOW));
+  test('bawaan 10 menit, lalu mengikuti pilihan', () => {
+    assert.equal(L.offeredSec(done(), NOW), 600);
+    const s = L.setRoundMinutes(done(), 25);
+    assert.equal(L.offeredSec(s, NOW), 1500);
+    assert.ok(L.isValidState(s));
+  });
+  test('mode kembali tetap 5 menit', () => {
+    assert.equal(L.offeredSec(L.setRoundMinutes(L.createInitialState(), 25), NOW), 300);
+  });
+  test('di luar 5 sampai 90 menit ditolak, nilai aneh diabaikan', () => {
+    const s = done();
+    for (const bad of [0, 4, 91, 7.5, NaN, '20']) assert.equal(L.setRoundMinutes(s, bad), s);
+    assert.equal(L.roundMinutes({ ...s, meta: { ...s.meta, round_min: 9999 } }), 10);
+  });
+});
+
 describe('ringkasan hari ini', () => {
   test('ronde hanya done, menit termasuk stopped, hari lain diabaikan', () => {
     const s = withSessions(

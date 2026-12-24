@@ -4,7 +4,10 @@ export const SCHEMA = 1;
 export const MAX_ACTIVE = 3;
 export const NAME_MAX = 40;
 export const STEP_MAX = 140;
-export const NORMAL_SEC = 600;
+export const DEFAULT_MIN = 10;
+export const MIN_MIN = 5;
+export const MAX_MIN = 90;
+export const STEP_MIN = 5;
 export const RETURN_SEC = 300;
 
 const DAY_START_HOUR = 4;
@@ -71,8 +74,20 @@ export function isReturnMode(state, now) {
   return daysBetween(logicalDay(last), logicalDay(now)) >= RETURN_AFTER_DAYS;
 }
 
+/** Durasi ronde pilihan pengguna, dalam menit. */
+export function roundMinutes(state) {
+  const value = state.meta.round_min;
+  return Number.isInteger(value) && value >= MIN_MIN && value <= MAX_MIN ? value : DEFAULT_MIN;
+}
+
+/** Mengembalikan state yang sama jika di luar batas. */
+export function setRoundMinutes(state, minutes) {
+  if (!Number.isInteger(minutes) || minutes < MIN_MIN || minutes > MAX_MIN) return state;
+  return { ...state, meta: { ...state.meta, round_min: minutes } };
+}
+
 export function offeredSec(state, now) {
-  return isReturnMode(state, now) ? RETURN_SEC : NORMAL_SEC;
+  return isReturnMode(state, now) ? RETURN_SEC : roundMinutes(state) * 60;
 }
 
 /** Ronde `done` dan menit (`done` + `stopped`) pada hari logis ini. */
