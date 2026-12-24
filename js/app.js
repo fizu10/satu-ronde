@@ -1,22 +1,78 @@
 import * as L from './logic.js';
+import { createMusic } from './music.js';
 import { createStore, KEY } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const nowSec = () => Math.floor(Date.now() / 1000);
 const store = createStore(() => localStorage);
+const music = createMusic();
 
 const PROBLEMS = {
   broken: 'Data lama tidak bisa dibaca. Salinannya disimpan di browser ini, dan aplikasi mulai dari data awal.',
   unsaved: 'Data tidak bisa disimpan di browser ini. Ronde tetap jalan, tapi catatannya bisa hilang.',
 };
-const DOUBLE_TAP_MS = 700;
+const DOUBLE_TAP_MS = 400;
 const CHIME_MAX_LATE_SEC = 60;
 
-let view = null; // 'home' | 'round' | 'done'
+const HEADINGS = {
+  home: 'home-focus', round: 'round-focus', done: 'done-title', offer: 'offer-title',
+  choose: 'choose-title', game: 'game-title', ask: 'ask-title', week: 'week-title',
+};
+const WITH_NAV = ['home', 'week', 'offer', 'choose'];
+const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MAX_DOTS = 5;
+
+let view = null; // salah satu kunci HEADINGS
+let viewShownAt = -Infinity;
 let shownFocusId = null; // pilihan `Ganti`, sengaja tidak disimpan
-let runningId = null; // sesi yang sedang tampil di layar ronde
+let runningId = null; // sesi berjalan yang sedang tampil
 let doneFocusId = null;
-let roundShownAt = 0;
+let gameWasRunning = false; // agar pengingat hanya dikirim saat rencana baru saja habis
+
+// ---------- Gambar ----------
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function addCircle(parent, attributes) {
+  const circle = document.createElementNS(SVG, 'circle');
+  for (const [name, value] of Object.entries(attributes)) circle.setAttribute(name, value);
+  parent.append(circle);
+}
+
+// Tiap helai kuas: [jari-jari, tebal, geser x, geser y, sudut mulai, panjang %].
+const BRISTLES = [
+  [84, 9, 0, 0, -78, 95],
+  [89.5, 4, 1, 0, -80, 92],
+  [93.5, 1.6, 1.5, -0.5, -76, 84],
+  [78, 4.5, -1, 1, -74, 89],
+  [74, 1.8, -1.5, 1.5, -70, 78],
+  [71, 0.9, -2, 2, -62, 60],
+];
+
+/** Lingkaran kuas dengan sisa `fraction` (0 sampai 1). */
+function drawEnso(svg, fraction) {
+  if (!svg.childElementCount) {
+    for (const [r, width, dx, dy, angle] of BRISTLES) {
+      addCircle(svg, {
+        cx: 100 + dx, cy: 100 + dy, r, pathLength: 100,
+        'stroke-width': width, transform: `rotate(${angle} 100 100)`,
+      });
+    }
+  }
+  BRISTLES.forEach(([, , , , , length], i) => {
+    svg.children[i].setAttribute('stroke-dasharray', `${length * fraction} 100`);
+  });
+}
+
+function drawWaves() {
+  const draw = (id, centers) => {
+    for (const [cx, cy] of centers) {
+      for (const r of [29, 20, 11]) addCircle($(id), { cx, cy, r });
+    }
+  };
+  draw('waves', [[0, 0], [60, 0], [30, 15], [0, 30], [60, 30], [30, 45]]);
+  draw('crests', [[0, 30], [60, 30], [30, 45]]); // baris teratas, tepinya melengkung
+}
 
 // ---------- Tampilan ----------
 
@@ -29,9 +85,14 @@ function show(name) {
   if (view === name) return;
   const first = view === null;
   view = name;
-  for (const v of ['home', 'round', 'done']) $(`view-${v}`).hidden = v !== name;
+  for (const v of Object.keys(HEADINGS)) $(`view-${v}`).hidden = v !== name;
+  $('nav').hidden = !WITH_NAV.includes(name);
+  $('nav-home').toggleAttribute('aria-current', name !== 'week');
+  $('nav-week').toggleAttribute('aria-current', name === 'week');
   scrollTo(0, 0);
-  if (!first) $({ home: 'home-focus', round: 'round-focus', done: 'done-title' }[name]).focus();
+  if (first) return;
+  viewShownAt = performance.now();
+  $(HEADINGS[name]).focus();
 }
 
 function shownFocus() {
@@ -66,7 +127,50 @@ function renderRound(active, now) {
   setText('round-time', `${pad(Math.floor(left / 60))}:${pad(left % 60)}`);
   setText('round-focus', focus.name);
   setText('round-step', focus.next_step);
-  $('dial-left').setAttribute('stroke-dashoffset', 100 - (left / active.planned_sec) * 100);
+  drawEnso($('round-enso'), left / active.planned_sec);
+}
+
+function clockText(sec) {
+  const d = new Date(sec * 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}.${pad(d.getMinutes())}`;
+}
+
+function leftText(sec) {
+  const minutes = Math.ceil(sec / 60);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return ['Sisa', h && `${h} jam`, m && `${m} menit`].filter(Boolean).join(' ');
+}
+
+function renderGame(active, now) {
+  const left = L.remainingSec(active, now);
+  setText('game-title', `Selamat main. Rencana selesai ${clockText(now + left)}.`);
+  setText('game-left', leftText(left));
+  $('btn-remind').hidden = !canRemind() || Notification.permission !== 'default';
+}
+
+function renderWeek(now) {
+  const week = L.weekSummary(store.state, now);
+  $('week-days').replaceChildren(...week.days.map(({ day, weekday, rounds }, i) => {
+    const column = document.createElement('li');
+    const dots = document.createElement('div');
+    const label = document.createElement('div');
+    dots.className = 'dots';
+    dots.setAttribute('role', 'img');
+    dots.setAttribute('aria-label', `${rounds} ronde`);
+    for (let n = 0; n < Math.min(rounds, MAX_DOTS); n++) dots.append(document.createElement('i'));
+    if (rounds > MAX_DOTS) dots.append(`+${rounds - MAX_DOTS}`);
+    label.className = 'day';
+    label.append(WEEKDAYS[weekday], document.createElement('br'), String(Number(day.slice(8))));
+    column.append(dots, label);
+    if (i === 6) column.setAttribute('aria-current', 'date');
+    return column;
+  }));
+  const hours = week.gameHours.toLocaleString('id-ID');
+  setText('week-active', String(week.activeDays));
+  setText('week-minutes', String(week.minutes));
+  setText('week-game', week.isEstimated ? `±${hours}` : hours);
 }
 
 function openDone(focusId) {
@@ -96,53 +200,99 @@ function sync() {
       finishRound(active, result, now);
       return;
     }
-    if (runningId !== active.id) {
-      runningId = active.id;
-      roundShownAt = performance.now();
-    }
+    runningId = active.id;
     renderRound(active, now);
     show('round');
     keepAwake();
+    syncMusic();
+    return;
+  }
+
+  if (active?.kind === 'game') {
+    const result = L.evaluateActive(active, now);
+    if (result.type === 'close') {
+      closeSession(active, result.session);
+      return;
+    }
+    runningId = active.id;
+    if (result.type === 'ask') {
+      if (gameWasRunning) remind();
+      gameWasRunning = false;
+      show('ask');
+      return;
+    }
+    gameWasRunning = true;
+    renderGame(active, now);
+    show('game');
     return;
   }
 
   if (runningId) { // ditutup dari tab lain
     const ended = store.state.sessions.find((s) => s.id === runningId);
-    endRoundView();
-    if (ended?.status === 'done') openDone(ended.focus_id);
+    leaveSession();
+    if (ended?.kind === 'round' && ended.status === 'done') openDone(ended.focus_id);
     else goHome();
     return;
   }
 
-  if (view === 'done') return;
-  renderHome(now);
-  show('home');
+  if (view === 'week') renderWeek(now);
+  else if (view === null || view === 'home') {
+    renderHome(now);
+    show('home');
+  }
+}
+
+/** Tutup sesi yang sedang tampil, lalu kembali ke layar utama. */
+function closeSession(active, session) {
+  store.update((s) => (s.active?.id === active.id ? L.closeActive(s, session) : s));
+  leaveSession();
+  goHome();
 }
 
 function finishRound(active, { session, showDone }, now) {
   store.update((s) => (s.active?.id === active.id ? L.closeActive(s, session) : s));
-  endRoundView();
+  leaveSession();
   if (now - active.started_at - active.planned_sec <= CHIME_MAX_LATE_SEC) signalEnd();
   navigator.storage?.persist?.().catch(() => {});
   if (showDone) openDone(active.focus_id);
   else goHome();
 }
 
-function endRoundView() {
+function leaveSession() {
   runningId = null;
+  gameWasRunning = false;
   releaseAwake();
+  syncMusic();
 }
 
-function startRound(focusId) {
+function startSession(kind, focusId, plannedSec) {
   const now = nowSec();
   store.update((s) => L.startSession(s, {
     id: crypto.randomUUID(),
-    kind: 'round',
+    kind,
     focusId,
-    plannedSec: L.offeredSec(s, now),
+    plannedSec: plannedSec ?? L.offeredSec(s, now),
     now,
   }));
   sync();
+}
+
+function openGame() {
+  const now = nowSec();
+  if (store.reload().active) return sync();
+  if (!L.shouldOfferRound(store.state, now)) return show('choose');
+  store.update((s) => L.markOfferShown(s, now));
+  const focus = shownFocus();
+  setText('offer-focus', focus.next_step ? `${focus.name}: ${focus.next_step}` : focus.name);
+  show('offer');
+}
+
+/** Sesi game yang sedang tampil, atau null jika sudah ditutup di tab lain. */
+function currentGame() {
+  const { active } = store.reload();
+  if (active?.kind === 'game' && active.id === runningId) return active;
+  sync();
+  return null;
 }
 
 function saveNextStep() {
@@ -182,11 +332,24 @@ let audio = null;
 // Browser hanya mengizinkan suara setelah ada ketukan.
 function unlockAudio() {
   try {
-    audio ??= new AudioContext();
+    if (!audio) {
+      audio = new AudioContext();
+      audio.addEventListener('statechange', syncMusic);
+    }
     if (audio.state !== 'running') audio.resume().catch(() => {});
   } catch {
     // Tanpa suara, ronde tetap berjalan.
   }
+}
+
+// Menyala secara bawaan. Pilihan disimpan di `meta`.
+const musicOn = () => store.state.meta.music_on !== false;
+
+function syncMusic() {
+  const inRound = runningId !== null && view === 'round';
+  setText('btn-music', musicOn() ? 'Matikan musik' : 'Nyalakan musik');
+  if (inRound && musicOn() && audio?.state === 'running') music.play(audio);
+  else music.stop();
 }
 
 function signalEnd() {
@@ -204,6 +367,24 @@ function signalEnd() {
     tone.start(start);
     tone.stop(start + 0.5);
   });
+}
+
+// ---------- Pengingat di laptop ----------
+
+// Di HP browser bisa dihentikan sistem saat main, jadi pengingat tidak ditawarkan.
+function canRemind() {
+  return 'Notification' in window && matchMedia('(pointer: fine)').matches;
+}
+
+function remind() {
+  if (!canRemind() || Notification.permission !== 'granted') return;
+  try {
+    new Notification('Waktu main sesuai rencana sudah habis.', {
+      tag: 'satu-ronde-game', icon: 'icons/icon-192.png',
+    });
+  } catch {
+    // Browser menolak. Pertanyaan tetap tampil di aplikasi.
+  }
 }
 
 // ---------- Offline dan versi baru ----------
@@ -232,7 +413,14 @@ async function registerWorker() {
 
 // ---------- Interaksi ----------
 
-$('btn-start').addEventListener('click', () => startRound(shownFocus().id));
+// Ketukan ganda jatuh di tombol layar berikutnya. Abaikan ketukan tepat setelah layar berganti.
+document.addEventListener('click', (event) => {
+  if (performance.now() - viewShownAt >= DOUBLE_TAP_MS) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
+$('btn-start').addEventListener('click', () => startSession('round', shownFocus().id));
 
 $('btn-swap').addEventListener('click', () => {
   const list = L.suggestFocuses(store.state);
@@ -241,27 +429,70 @@ $('btn-swap').addEventListener('click', () => {
   renderHome(nowSec());
 });
 
+$('btn-music').addEventListener('click', () => {
+  store.update((s) => ({ ...s, meta: { ...s.meta, music_on: s.meta.music_on === false } }));
+  syncMusic();
+});
+
 $('btn-stop').addEventListener('click', () => {
-  // Ketukan ganda pada `Mulai` jatuh di tombol ini. Jangan langsung menghentikan.
-  if (performance.now() - roundShownAt < DOUBLE_TAP_MS) return;
   const { active } = store.reload();
   if (active?.id !== runningId) return sync();
   const now = nowSec();
   const session = L.stopRound(active, now);
   if (session?.status === 'done') return sync();
-  store.update((s) => (s.active?.id === active.id ? L.closeActive(s, session) : s));
-  endRoundView();
-  goHome();
+  closeSession(active, session);
 });
 
 $('btn-again').addEventListener('click', () => {
   saveNextStep();
-  startRound(doneFocusId);
+  startSession('round', doneFocusId);
 });
 
 $('btn-enough').addEventListener('click', () => {
   saveNextStep();
   goHome();
+});
+
+$('btn-game').addEventListener('click', openGame);
+$('btn-done-game').addEventListener('click', () => {
+  saveNextStep();
+  openGame();
+});
+
+$('btn-offer-yes').addEventListener('click', () =>
+  startSession('round', shownFocus().id, L.RETURN_SEC));
+$('btn-offer-no').addEventListener('click', () => show('choose'));
+
+for (const button of document.querySelectorAll('[data-hours]')) {
+  button.addEventListener('click', () =>
+    startSession('game', null, Number(button.dataset.hours) * 3600));
+}
+
+for (const id of ['btn-game-stop', 'btn-ask-now']) {
+  $(id).addEventListener('click', () => {
+    const active = currentGame();
+    if (active) closeSession(active, L.finishGameNow(active, nowSec()));
+  });
+}
+$('btn-ask-plan').addEventListener('click', () => {
+  const active = currentGame();
+  if (active) closeSession(active, L.finishGameAsPlanned(active));
+});
+$('btn-ask-more').addEventListener('click', () => {
+  if (!currentGame()) return;
+  store.update((s) => ({ ...s, active: L.extendGame(s.active, nowSec()) }));
+  sync();
+});
+
+$('btn-remind').addEventListener('click', async () => {
+  await Notification.requestPermission();
+  sync();
+});
+
+$('nav-home').addEventListener('click', goHome);
+$('nav-week').addEventListener('click', () => {
+  renderWeek(nowSec());
+  show('week');
 });
 
 $('done-form').addEventListener('submit', (event) => {
@@ -291,6 +522,9 @@ addEventListener('storage', (event) => {
   store.reload();
   sync();
 });
+
+for (const svg of document.querySelectorAll('.enso-pale')) drawEnso(svg, 1);
+drawWaves();
 
 function tick() {
   sync();

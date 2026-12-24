@@ -54,10 +54,14 @@ Jika `adb` tidak dikenali, pakai lokasi lengkapnya. Dengan Android Studio biasan
 
 Taruh ikonnya tepat di sebelah game yang paling sering kamu buka.
 
+## Musik latar
+
+Musik menyala otomatis saat ronde dan bisa dimatikan di layar ronde. Pilihannya diingat. Musik dibuat langsung oleh aplikasi (`js/music.js`), jadi tetap jalan offline.
+
 ## Memperbarui aplikasi
 
 1. Setelah mengubah file, naikkan `VERSION` di `sw.js`. Tanpa ini, HP tetap memakai versi lama.
-2. Jalur A: unggah ulang file ke repo. Jalur B: ulangi langkah 2 sampai 4, lalu buka aplikasi di HP.
+2. Jalur A: `git add -A`, `git commit -m "pesan"`, lalu `git push` dari folder ini (atau unggah ulang file lewat halaman repo). Jalur B: ulangi langkah 2 sampai 4, lalu buka aplikasi di HP.
 3. Saat aplikasi dibuka, versi baru diunduh di latar belakang. Ketuk **Muat ulang** ketika muncul `Versi baru siap.`
 
 Data tidak hilang saat memperbarui.

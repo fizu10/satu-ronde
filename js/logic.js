@@ -85,6 +85,54 @@ export function todaySummary(state, now) {
   };
 }
 
+// ---------- Ringkasan 7 hari ----------
+
+function addDays(day, n) {
+  return new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+}
+
+/** 7 hari logis terakhir. Sesi dihitung pada hari logis saat dimulai. */
+export function weekSummary(state, now) {
+  const today = logicalDay(now);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(today, i - 6);
+    return { day, weekday: new Date(day).getUTCDay(), rounds: 0 };
+  });
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  let roundSec = 0;
+  let gameSec = 0;
+  let isEstimated = false;
+  for (const s of state.sessions) {
+    const day = byDay.get(logicalDay(s.started_at));
+    if (!day) continue;
+    if (s.kind === 'game') {
+      gameSec += s.duration_sec;
+      isEstimated ||= s.is_estimated;
+    } else {
+      roundSec += s.duration_sec;
+      if (s.status === 'done') day.rounds += 1;
+    }
+  }
+  return {
+    days,
+    activeDays: days.filter((d) => d.rounds > 0).length,
+    minutes: Math.round(roundSec / 60),
+    gameHours: Math.round(gameSec / 360) / 10,
+    isEstimated,
+  };
+}
+
+// ---------- Tawaran sebelum game ----------
+
+/** Satu kali per hari logis, hanya jika belum ada ronde `done`. */
+export function shouldOfferRound(state, now) {
+  return state.meta.offer_shown_day !== logicalDay(now) && todaySummary(state, now).rounds === 0;
+}
+
+export function markOfferShown(state, now) {
+  return { ...state, meta: { ...state.meta, offer_shown_day: logicalDay(now) } };
+}
+
 // ---------- Sesi ----------
 
 export function elapsedSec(active, now) {

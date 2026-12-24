@@ -1,5 +1,5 @@
 // Naikkan angka ini setiap kali ada file aplikasi yang berubah.
-const VERSION = 1;
+const VERSION = 2;
 
 const PREFIX = 'satu-ronde-';
 const CACHE = `${PREFIX}${VERSION}`;
@@ -9,10 +9,12 @@ const ASSETS = [
   'css/style.css',
   'js/logic.js',
   'js/store.js',
+  'js/music.js',
   'js/app.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'icons/logo.jpg',
 ];
 
 self.addEventListener('install', (event) => {

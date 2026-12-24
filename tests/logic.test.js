@@ -170,6 +170,53 @@ describe('sesi game', () => {
   });
 });
 
+describe('ringkasan 7 hari', () => {
+  const game = (started_at, duration_sec, is_estimated = false) =>
+    ({ ...round(null, started_at), kind: 'game', duration_sec, is_estimated });
+
+  test('kosong: 7 hari berurutan sampai hari ini', () => {
+    const w = L.weekSummary(L.createInitialState(), NOW);
+    assert.deepEqual([w.days.length, w.days[0].day, w.days[6].day],
+      [7, '2026-12-18', '2026-12-24']);
+    assert.equal(w.days[6].weekday, 4); // Kamis
+    assert.deepEqual([w.activeDays, w.minutes, w.gameHours, w.isEstimated], [0, 0, 0, false]);
+  });
+  test('hari aktif hanya done, menit termasuk stopped, di luar 7 hari diabaikan', () => {
+    const w = L.weekSummary(withSessions(
+      round('baca', at(2026, 12, 24, 9)), round('ai', at(2026, 12, 24, 10)),
+      round('ai', at(2026, 12, 23, 10), { status: 'stopped', duration_sec: 240 }),
+      round('ai', at(2026, 12, 18, 4)), round('ai', at(2026, 12, 18, 3))), NOW);
+    assert.deepEqual(w.days.map((d) => d.rounds), [1, 0, 0, 0, 0, 0, 2]);
+    assert.deepEqual([w.activeDays, w.minutes], [2, 34]);
+  });
+  test('jam game dan tanda perkiraan', () => {
+    const exact = L.weekSummary(withSessions(game(NOW, 5400)), NOW);
+    assert.deepEqual([exact.gameHours, exact.isEstimated, exact.activeDays], [1.5, false, 0]);
+    const s = withSessions(game(NOW, 5400), game(at(2026, 12, 24, 1), 3600, true));
+    assert.deepEqual([L.weekSummary(s, NOW).gameHours, L.weekSummary(s, NOW).isEstimated],
+      [2.5, true]);
+    const old = withSessions(game(at(2026, 12, 10), 3600, true));
+    assert.equal(L.weekSummary(old, NOW).isEstimated, false);
+  });
+});
+
+describe('tawaran sebelum game', () => {
+  test('sekali per hari logis', () => {
+    const s = L.createInitialState();
+    assert.equal(L.shouldOfferRound(s, NOW), true);
+    const shown = L.markOfferShown(s, NOW);
+    assert.ok(L.isValidState(shown));
+    assert.equal(L.shouldOfferRound(shown, NOW), false);
+    assert.equal(L.shouldOfferRound(shown, at(2026, 12, 25, 3)), false);
+    assert.equal(L.shouldOfferRound(shown, at(2026, 12, 25, 4)), true);
+  });
+  test('tidak muncul jika hari ini sudah ada ronde done', () => {
+    assert.equal(L.shouldOfferRound(withSessions(round('baca', NOW)), NOW), false);
+    assert.equal(L.shouldOfferRound(
+      withSessions(round('baca', NOW, { status: 'stopped' })), NOW), true);
+  });
+});
+
 describe('langkah berikutnya', () => {
   test('hanya berubah jika teksnya berubah', () => {
     const s = L.createInitialState();

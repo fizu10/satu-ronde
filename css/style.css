@@ -1,24 +1,30 @@
+/* Kertas washi, tinta sumi, hijau pinus untuk ronde, ungu headset Fizh untuk game. */
 :root {
   color-scheme: light dark;
-  --bg: #f4f6f5;
-  --surface: #e3e8e6;
-  --text: #18201e;
-  --muted: #55605c;
-  --line: #7d8985;
-  --round: #0b6b57;
+  --bg: #f4f4ef;
+  --surface: #e3e4da;
+  --text: #1d1f1a;
+  --muted: #565a4f;
+  --line: #7f8378;
+  --round: #2f5a3c;
   --on-round: #ffffff;
+  --round-pale: #e2e7d9;
+  --game: #6b2f7d;
   --error: #b3261e;
+  --brush: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131716;
-    --surface: #262d2b;
-    --text: #e9eeec;
-    --muted: #a5b0ac;
-    --line: #73807b;
-    --round: #6fd3b8;
-    --on-round: #06231c;
+    --bg: #161714;
+    --surface: #2b2d27;
+    --text: #ecebe4;
+    --muted: #aaada1;
+    --line: #797d72;
+    --round: #9cc79f;
+    --on-round: #0f2214;
+    --round-pale: #232a21;
+    --game: #d3aee4;
     --error: #ffb4ab;
   }
 }
@@ -27,47 +33,58 @@
 [hidden] { display: none !important; }
 
 body {
-  background: var(--bg);
-  color: var(--text);
-  font: 1rem/1.5 system-ui, sans-serif;
-  -webkit-tap-highlight-color: transparent;
-}
-
-main {
-  max-width: 520px;
-  margin: 0 auto;
-}
-
-.view {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 16px;
   padding:
-    calc(20px + env(safe-area-inset-top))
-    calc(20px + env(safe-area-inset-right))
-    calc(20px + env(safe-area-inset-bottom))
-    calc(20px + env(safe-area-inset-left));
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  background: var(--bg);
+  color: var(--text);
+  font: 1rem/1.5 system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
+main, nav { width: 100%; max-width: 520px; margin: 0 auto; }
+main { flex: 1; display: flex; }
+
+.view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+}
+
+.status { display: flex; align-items: center; gap: 12px; padding-right: 32px; }
+.logo { border-radius: 50%; flex: none; }
+
 .middle {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
+.middle > :not(.enso):not(.kanji) { position: relative; }
 .middle.center { align-items: center; text-align: center; }
 
 .actions { display: grid; gap: 12px; }
 
 .muted { color: var(--muted); }
+.wrap { overflow-wrap: anywhere; }
 .error { color: var(--error); margin-top: 8px; }
-.update { margin-top: 4px; }
 
-.focus-name {
+.title {
+  font-family: var(--brush);
   font-size: 2rem;
   font-weight: 700;
   line-height: 1.2;
@@ -75,16 +92,59 @@ main {
   overflow-wrap: anywhere;
   outline: none;
 }
-.step { font-size: 1.125rem; overflow-wrap: anywhere; }
-.center .focus-name { font-size: 1.375rem; }
-.center .step { font-size: 1rem; color: var(--muted); }
+.title.small { font-size: 1.375rem; }
+.step { font-size: 1.0625rem; overflow-wrap: anywhere; }
+
+/* Tulisan tegak di tepi kanan */
+.kanji {
+  position: absolute;
+  top: 0;
+  right: 0;
+  writing-mode: vertical-rl;
+  font-family: var(--brush);
+  font-size: 1rem;
+  line-height: 1;
+  letter-spacing: .25em;
+  color: var(--muted);
+}
+.view > .kanji, .top > .kanji { top: 20px; right: 20px; }
+#view-game .title, #view-week .title { padding-right: 36px; }
+
+/* Lingkaran satu tarikan kuas */
+.enso circle { fill: none; stroke: var(--round); }
+.enso-pale {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 48vh);
+  transform: translate(-50%, -50%);
+}
+.enso-pale circle { stroke: var(--round-pale); }
+
+.dial {
+  position: relative;
+  width: min(74vw, 42vh, 320px);
+  aspect-ratio: 1;
+  margin-bottom: 8px;
+}
+.dial svg { width: 100%; height: 100%; display: block; }
+.time {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(2.75rem, 16vw, 4.25rem);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
 
 .button {
   min-height: 56px;
   width: 100%;
   padding: 12px 20px;
-  border: 0;
-  border-radius: 14px;
+  border: 2px solid transparent;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -94,6 +154,7 @@ main {
   touch-action: manipulation;
 }
 .button.primary { background: var(--round); color: var(--on-round); }
+.button.game { background: var(--bg); border-color: var(--game); color: var(--game); }
 .button:active { opacity: .85; }
 
 .text-button {
@@ -109,43 +170,94 @@ main {
   cursor: pointer;
   touch-action: manipulation;
 }
+#btn-remind { color: var(--game); }
 
 :focus-visible { outline: 3px solid var(--round); outline-offset: 3px; }
 
-.dial {
-  position: relative;
-  width: min(68vw, 40vh, 280px);
-  aspect-ratio: 1;
-  margin-bottom: 16px;
-}
-.dial svg { width: 100%; height: 100%; display: block; }
-.dial circle { fill: none; stroke-width: 10; }
-.dial-track { stroke: var(--surface); }
-.dial-left { stroke: var(--round); }
-.time {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: clamp(3rem, 17vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.field { width: 100%; display: grid; gap: 6px; margin-top: 16px; }
+.field { width: 100%; display: grid; gap: 6px; margin-top: 12px; }
 .field label { font-weight: 600; }
 .field input {
   width: 100%;
   min-height: 52px;
   padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--bg);
   color: var(--text);
   font: inherit;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .dial-left { transition: stroke-dashoffset 1s linear; }
+/* Fizh di atas ombak seigaiha */
+.scene {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  margin: 0 -20px;
+  overflow: hidden;
 }
+.scene img {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  width: 220px;
+  height: 220px;
+  margin-left: -110px;
+  border-radius: 50%;
+}
+.scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 120px; }
+.scene circle { fill: var(--bg); stroke: var(--game); stroke-width: 2; }
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 12px;
+  padding: 0;
+  list-style: none;
+}
+.week li { display: grid; grid-template-rows: 156px auto; text-align: center; }
+.dots {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: .875rem;
+  line-height: 1;
+}
+.dots i { width: 20px; height: 20px; border-radius: 50%; background: var(--round); }
+.week .day { padding-top: 8px; font-size: .875rem; color: var(--muted); }
+.week [aria-current] .day { color: var(--text); font-weight: 700; }
+
+.figures { margin-top: 12px; }
+.figures div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--surface);
+}
+.figures dd {
+  font-family: var(--brush);
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.game-ink { color: var(--game); }
+
+nav { display: flex; border-top: 1px solid var(--surface); }
+nav button {
+  flex: 1;
+  min-height: 56px;
+  border: 0;
+  border-top: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+nav button:focus-visible { outline-offset: -3px; }
+nav [aria-current] { border-top-color: var(--round); color: var(--text); font-weight: 700; }
