@@ -13,6 +13,7 @@ const MIN_ROUND_SEC = 60;
 const DONE_SCREEN_SEC = 3600;
 const GAME_ASK_SEC = 3 * 3600;
 const GAME_EXTEND_SEC = 1800;
+const BACKUP_STALE_SEC = 30 * 86400;
 
 export function createInitialState() {
   const focus = (id, name, next_step, sort_order, is_active) => ({
@@ -224,15 +225,83 @@ export function closeActive(state, session) {
 
 // ---------- Fokus ----------
 
-/** Mengembalikan state yang sama jika teksnya tidak berubah. */
-export function setNextStep(state, focusId, text, now) {
-  const next = text.trim().slice(0, STEP_MAX);
-  const current = state.focuses.find((f) => f.id === focusId);
-  if (!current || current.next_step === next) return state;
+// Selalu lebih baru dari versi sebelumnya, juga jika jam perangkat mundur.
+const touch = (focus, changes, now) =>
+  ({ ...focus, ...changes, updated_at: Math.max(now, focus.updated_at + 1) });
+
+const replaceFocus = (state, next) =>
+  ({ ...state, focuses: state.focuses.map((f) => (f.id === next.id ? next : f)) });
+
+/** Fokus aktif atau arsip, sesuai urutan pengaturan. */
+export function listFocuses(state, isActive) {
+  return state.focuses
+    .filter((f) => f.is_active === isActive)
+    .sort((a, b) => a.sort_order - b.sort_order);
+}
+
+/**
+ * Ubah nama dan langkah berikutnya. Mengembalikan state yang sama
+ * jika nama kosong atau tidak ada yang berubah.
+ */
+export function editFocus(state, id, { name, next_step }, now) {
+  const focus = state.focuses.find((f) => f.id === id);
+  if (!focus) return state;
+  const changes = {
+    name: (name ?? focus.name).trim().slice(0, NAME_MAX),
+    next_step: (next_step ?? focus.next_step).trim().slice(0, STEP_MAX),
+  };
+  if (!changes.name) return state;
+  if (changes.name === focus.name && changes.next_step === focus.next_step) return state;
+  return replaceFocus(state, touch(focus, changes, now));
+}
+
+export function setNextStep(state, id, text, now) {
+  return editFocus(state, id, { next_step: text }, now);
+}
+
+/** Fokus baru aktif jika masih ada tempat. Jika tidak, masuk arsip. */
+export function addFocus(state, { id, name, next_step }, now) {
+  const cleanName = name.trim().slice(0, NAME_MAX);
+  if (!cleanName) return state;
   return {
     ...state,
-    focuses: state.focuses.map((f) =>
-      f === current ? { ...f, next_step: next, updated_at: now } : f),
+    focuses: [...state.focuses, {
+      id,
+      name: cleanName,
+      next_step: next_step.trim().slice(0, STEP_MAX),
+      sort_order: Math.max(0, ...state.focuses.map((f) => f.sort_order)) + 1,
+      is_active: listFocuses(state, true).length < MAX_ACTIVE,
+      updated_at: now,
+    }],
+  };
+}
+
+/** Mengembalikan state yang sama jika melanggar batas 1 sampai 3 fokus aktif. */
+export function setFocusActive(state, id, isActive, now) {
+  const focus = state.focuses.find((f) => f.id === id);
+  if (!focus || focus.is_active === isActive) return state;
+  const count = listFocuses(state, true).length + (isActive ? 1 : -1);
+  if (count < 1 || count > MAX_ACTIVE) return state;
+  return replaceFocus(state, touch(focus, { is_active: isActive }, now));
+}
+
+/** Pindahkan satu tempat (-1 naik, 1 turun) di antara fokus dengan status yang sama. */
+export function moveFocus(state, id, step, now) {
+  const focus = state.focuses.find((f) => f.id === id);
+  if (!focus) return state;
+  const group = listFocuses(state, focus.is_active);
+  const from = group.indexOf(focus);
+  const to = from + step;
+  if (to < 0 || to >= group.length) return state;
+  [group[from], group[to]] = [group[to], group[from]];
+  const other = listFocuses(state, !focus.is_active);
+  const order = (focus.is_active ? [...group, ...other] : [...other, ...group]).map((f) => f.id);
+  return {
+    ...state,
+    focuses: state.focuses.map((f) => {
+      const sort_order = order.indexOf(f.id) + 1;
+      return f.sort_order === sort_order ? f : touch(f, { sort_order }, now);
+    }),
   };
 }
 
@@ -288,6 +357,17 @@ export function isValidState(data) {
 
 export function createBackup(state) {
   return { schema: SCHEMA, focuses: state.focuses, sessions: state.sessions };
+}
+
+export function markBackup(state, now) {
+  return { ...state, meta: { ...state.meta, last_backup_at: now } };
+}
+
+/** null, 'old' (cadangan terakhir lebih dari 30 hari), atau 'never' (catatan 30 hari tanpa cadangan). */
+export function backupNotice(state, now) {
+  const last = state.meta.last_backup_at;
+  if (last) return now - last > BACKUP_STALE_SEC ? 'old' : null;
+  return state.sessions.some((s) => now - s.started_at > BACKUP_STALE_SEC) ? 'never' : null;
 }
 
 const pickFocus = ({ id, name, next_step, sort_order, is_active, updated_at }) =>

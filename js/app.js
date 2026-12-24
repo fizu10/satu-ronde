@@ -1,11 +1,13 @@
 import * as L from './logic.js';
 import { createMusic } from './music.js';
+import { createSettings, toast } from './settings.js';
 import { createStore, KEY } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const nowSec = () => Math.floor(Date.now() / 1000);
 const store = createStore(() => localStorage);
 const music = createMusic();
+const renderSettings = createSettings(store, nowSec);
 
 const PROBLEMS = {
   broken: 'Data lama tidak bisa dibaca. Salinannya disimpan di browser ini, dan aplikasi mulai dari data awal.',
@@ -17,8 +19,10 @@ const CHIME_MAX_LATE_SEC = 60;
 const HEADINGS = {
   home: 'home-focus', round: 'round-focus', done: 'done-title', offer: 'offer-title',
   choose: 'choose-title', game: 'game-title', ask: 'ask-title', week: 'week-title',
+  settings: 'settings-title',
 };
-const WITH_NAV = ['home', 'week', 'offer', 'choose'];
+// Layar dengan navigasi, dan tab yang ditandai.
+const NAV_TAB = { home: 'home', offer: 'home', choose: 'home', week: 'week', settings: 'settings' };
 const WEEKDAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const MAX_DOTS = 5;
 
@@ -86,9 +90,12 @@ function show(name) {
   const first = view === null;
   view = name;
   for (const v of Object.keys(HEADINGS)) $(`view-${v}`).hidden = v !== name;
-  $('nav').hidden = !WITH_NAV.includes(name);
-  $('nav-home').toggleAttribute('aria-current', name !== 'week');
-  $('nav-week').toggleAttribute('aria-current', name === 'week');
+  $('nav').hidden = !NAV_TAB[name];
+  for (const tab of ['home', 'week', 'settings']) {
+    if (NAV_TAB[name] === tab) $(`nav-${tab}`).setAttribute('aria-current', 'page');
+    else $(`nav-${tab}`).removeAttribute('aria-current');
+  }
+  toast('');
   scrollTo(0, 0);
   if (first) return;
   viewShownAt = performance.now();
@@ -117,6 +124,7 @@ function renderHome(now) {
   $('home-return').hidden = !returning;
   $('btn-swap').hidden = L.suggestFocuses(state).length < 2;
   $('home-problem').hidden = !problem;
+  $('btn-restore').hidden = problem !== 'broken';
   if (problem) setText('home-problem', PROBLEMS[problem]);
 }
 
@@ -490,6 +498,17 @@ $('btn-remind').addEventListener('click', async () => {
 });
 
 $('nav-home').addEventListener('click', goHome);
+function openSettings() {
+  renderSettings();
+  show('settings');
+}
+
+$('nav-settings').addEventListener('click', openSettings);
+$('btn-restore').addEventListener('click', () => {
+  openSettings();
+  $('data-title').scrollIntoView();
+});
+
 $('nav-week').addEventListener('click', () => {
   renderWeek(nowSec());
   show('week');
@@ -511,6 +530,7 @@ document.addEventListener('click', unlockAudio);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     saveNextStep();
+    if (view === 'settings') document.activeElement?.blur(); // simpan isian yang belum selesai
     return;
   }
   store.reload();
@@ -521,6 +541,7 @@ addEventListener('storage', (event) => {
   if (event.key !== KEY && event.key !== null) return;
   store.reload();
   sync();
+  if (view === 'settings') renderSettings();
 });
 
 for (const svg of document.querySelectorAll('.enso-pale')) drawEnso(svg, 1);

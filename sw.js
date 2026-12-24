@@ -1,5 +1,5 @@
 // Naikkan angka ini setiap kali ada file aplikasi yang berubah.
-const VERSION = 2;
+const VERSION = 3;
 
 const PREFIX = 'satu-ronde-';
 const CACHE = `${PREFIX}${VERSION}`;
@@ -10,6 +10,7 @@ const ASSETS = [
   'js/logic.js',
   'js/store.js',
   'js/music.js',
+  'js/settings.js',
   'js/app.js',
   'icons/icon-192.png',
   'icons/icon-512.png',

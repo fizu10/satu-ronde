@@ -231,6 +231,67 @@ describe('langkah berikutnya', () => {
   });
 });
 
+describe('pengaturan fokus', () => {
+  const S = () => L.createInitialState();
+  const ids = (s, on) => L.listFocuses(s, on).map((f) => f.id);
+  const get = (s, id) => s.focuses.find((f) => f.id === id);
+
+  test('ubah nama dan langkah, nama kosong ditolak', () => {
+    const s = L.editFocus(S(), 'ai', { name: ' LLM ', next_step: '' }, 9);
+    assert.deepEqual([get(s, 'ai').name, get(s, 'ai').next_step, get(s, 'ai').updated_at], ['LLM', '', 9]);
+    assert.equal(L.editFocus(s, 'ai', { name: '   ' }, 10), s);
+    assert.equal(get(L.editFocus(s, 'ai', { name: 'x'.repeat(60) }, 10), 'ai').name.length, 40);
+  });
+  test('updated_at selalu maju walau jam mundur', () => {
+    const s = L.editFocus(S(), 'ai', { name: 'A' }, 100);
+    assert.equal(get(L.editFocus(s, 'ai', { name: 'B' }, 50), 'ai').updated_at, 101);
+  });
+  test('aktif keempat ditolak, dan minimal 1 aktif', () => {
+    let s = S();
+    assert.equal(L.setFocusActive(s, 'ta', true, 1), s);
+    s = L.setFocusActive(s, 'baca', false, 1);
+    s = L.setFocusActive(s, 'ta', true, 1);
+    assert.deepEqual([ids(s, true), ids(s, false)], [['ai', 'jepang', 'ta'], ['baca']]);
+    s = L.setFocusActive(L.setFocusActive(s, 'ai', false, 1), 'jepang', false, 1);
+    assert.equal(L.setFocusActive(s, 'ta', false, 1), s);
+  });
+  test('fokus baru aktif jika ada tempat, selain itu masuk arsip', () => {
+    const extra = { id: 'g', name: 'Gitar', next_step: '' };
+    assert.equal(get(L.addFocus(S(), extra, 1), 'g').is_active, false);
+    const s = L.addFocus(L.setFocusActive(S(), 'ai', false, 1), extra, 1);
+    assert.deepEqual(ids(s, true), ['baca', 'jepang', 'g']);
+    assert.ok(L.isValidState(s));
+    assert.equal(L.addFocus(s, { ...extra, name: ' ' }, 1), s);
+  });
+  test('urutan pindah satu tempat di kelompoknya', () => {
+    const s = L.moveFocus(S(), 'jepang', -1, 1);
+    assert.deepEqual(ids(s, true), ['baca', 'jepang', 'ai']);
+    assert.deepEqual(L.suggestFocuses(s).map((f) => f.id), ['baca', 'jepang', 'ai']);
+    assert.equal(get(s, 'baca').updated_at, 0);
+    assert.equal(L.moveFocus(s, 'baca', -1, 1), s);
+    assert.equal(L.moveFocus(s, 'ta', -1, 1), s);
+  });
+  test('urutan kembar setelah gabung data tetap bisa dipindah', () => {
+    const twin = { ...S(), focuses: S().focuses.map((f) => ({ ...f, sort_order: 1 })) };
+    assert.deepEqual(ids(L.moveFocus(twin, 'ai', -1, 1), true), ['ai', 'baca', 'jepang']);
+  });
+});
+
+describe('pemberitahuan cadangan', () => {
+  const DAY = 86400;
+  test('hanya setelah lebih dari 30 hari', () => {
+    const s = L.markBackup(L.createInitialState(), NOW);
+    assert.equal(L.backupNotice(s, NOW + 30 * DAY), null);
+    assert.equal(L.backupNotice(s, NOW + 30 * DAY + 1), 'old');
+    assert.ok(L.isValidState(s));
+  });
+  test('belum pernah mencadangkan', () => {
+    assert.equal(L.backupNotice(L.createInitialState(), NOW), null);
+    assert.equal(L.backupNotice(withSessions(round('baca', NOW - DAY)), NOW), null);
+    assert.equal(L.backupNotice(withSessions(round('baca', NOW - 31 * DAY)), NOW), 'never');
+  });
+});
+
 describe('gabung data', () => {
   const clone = (v) => JSON.parse(JSON.stringify(v));
   const newFocus = (id, extra = {}) => ({

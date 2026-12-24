@@ -23,6 +23,7 @@
           <p id="home-status" class="muted"></p>
         </div>
         <p id="home-problem" class="error" role="alert" hidden></p>
+        <button id="btn-restore" class="text-button" type="button" hidden>Gabungkan cadangan</button>
         <p id="home-update" hidden>
           <span>Versi baru siap.</span>
           <button id="btn-update" class="text-button" type="button">Muat ulang.</button>
@@ -150,12 +151,71 @@
         <div><dt>Jam main game</dt><dd id="week-game" class="game-ink"></dd></div>
       </dl>
     </section>
+
+    <section id="view-settings" class="view" hidden>
+      <span class="kanji" lang="ja" aria-hidden="true">設定</span>
+      <h1 id="settings-title" class="title" tabindex="-1">Atur</h1>
+
+      <h2>Fokus aktif</h2>
+      <div id="focus-active" class="rows"></div>
+      <h2 id="archived-title">Arsip</h2>
+      <div id="focus-archived" class="rows"></div>
+      <details id="add-focus" class="row">
+        <summary><span class="link">Tambah fokus</span></summary>
+        <form id="add-form" class="row-body">
+          <label>Nama
+            <input id="add-name" type="text" maxlength="40" required autocomplete="off">
+          </label>
+          <label>Langkah berikutnya
+            <input id="add-step" type="text" maxlength="140" autocomplete="off">
+          </label>
+          <button class="button primary" type="submit">Tambah</button>
+        </form>
+      </details>
+
+      <h2 id="data-title">Data</h2>
+      <p class="muted">Data HP dan laptop terpisah. Pindahkan lewat file cadangan.</p>
+      <p id="backup-notice" hidden></p>
+      <button id="btn-backup" class="button" type="button">Simpan cadangan</button>
+      <button id="btn-merge" class="button" type="button">Gabungkan data</button>
+      <input id="merge-file" type="file" aria-label="File cadangan" hidden>
+
+      <h2>Saran</h2>
+      <p>Taruh ikon ini tepat di sebelah game yang paling sering kamu buka.</p>
+      <p>Ingin diingatkan saat main? Pasang alarm HP atau batas waktu aplikasi di pengaturan HP.</p>
+    </section>
   </main>
 
-  <nav id="nav" aria-label="Utama" hidden>
-    <button id="nav-home" type="button">Ronde</button>
-    <button id="nav-week" type="button">Minggu ini</button>
-  </nav>
+  <template id="focus-row">
+    <details class="row">
+      <summary>
+        <span data-part="title" class="row-title"></span>
+        <span data-part="summary" class="muted"></span>
+      </summary>
+      <div class="row-body">
+        <label>Nama
+          <input data-part="name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done">
+        </label>
+        <label>Langkah berikutnya
+          <input data-part="step" type="text" maxlength="140" autocomplete="off" enterkeyhint="done">
+        </label>
+        <div class="row-actions">
+          <button data-part="up" class="button" type="button">Naik</button>
+          <button data-part="down" class="button" type="button">Turun</button>
+          <button data-part="toggle" class="button" type="button"></button>
+        </div>
+      </div>
+    </details>
+  </template>
+
+  <footer>
+    <p id="toast" role="status" hidden></p>
+    <nav id="nav" aria-label="Utama" hidden>
+      <button id="nav-home" type="button">Ronde</button>
+      <button id="nav-week" type="button">Minggu ini</button>
+      <button id="nav-settings" type="button">Atur</button>
+    </nav>
+  </footer>
   <noscript>Satu Ronde membutuhkan JavaScript.</noscript>
 </body>
 </html>

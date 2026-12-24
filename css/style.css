@@ -49,7 +49,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-main, nav { width: 100%; max-width: 520px; margin: 0 auto; }
+main, footer { width: 100%; max-width: 520px; margin: 0 auto; }
 main { flex: 1; display: flex; }
 
 .view {
@@ -108,7 +108,7 @@ main { flex: 1; display: flex; }
   color: var(--muted);
 }
 .view > .kanji, .top > .kanji { top: 20px; right: 20px; }
-#view-game .title, #view-week .title { padding-right: 36px; }
+#view-game .title, #view-week .title, #view-settings .title { padding-right: 36px; }
 
 /* Lingkaran satu tarikan kuas */
 .enso circle { fill: none; stroke: var(--round); }
@@ -176,7 +176,7 @@ main { flex: 1; display: flex; }
 
 .field { width: 100%; display: grid; gap: 6px; margin-top: 12px; }
 .field label { font-weight: 600; }
-.field input {
+.field input, .row-body input {
   width: 100%;
   min-height: 52px;
   padding: 10px 14px;
@@ -246,6 +246,47 @@ main { flex: 1; display: flex; }
   font-variant-numeric: tabular-nums;
 }
 .game-ink { color: var(--game); }
+
+/* Atur */
+h2 { margin-top: 16px; font-size: 1.0625rem; line-height: 1.3; }
+.rows { display: grid; }
+.row { border-bottom: 1px solid var(--surface); }
+.rows .row:first-child { border-top: 1px solid var(--surface); }
+.row summary {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  align-content: center;
+  padding: 10px 32px 10px 0;
+  position: relative;
+  overflow-wrap: anywhere;
+  list-style: none;
+  cursor: pointer;
+}
+.row summary::-webkit-details-marker { display: none; }
+.row summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
+}
+.row[open] summary::after { transform: translateY(-30%) rotate(225deg); }
+.row-title { font-weight: 600; font-size: 1.0625rem; }
+.link { color: var(--round); font-weight: 600; }
+.row-body { display: grid; gap: 12px; padding: 4px 0 16px; }
+.row-body label { display: grid; gap: 6px; font-weight: 600; }
+.row-body input { font-weight: 400; }
+.row-actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.row-actions .button { min-height: 48px; padding: 8px; font-size: 1rem; }
+.button:disabled { opacity: .45; cursor: default; }
+
+footer { position: sticky; bottom: 0; background: var(--bg); }
+#toast { margin: 0; padding: 12px 20px; border-top: 1px solid var(--line); font-weight: 600; }
 
 nav { display: flex; border-top: 1px solid var(--surface); }
 nav button {

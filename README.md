@@ -68,4 +68,9 @@ Data tidak hilang saat memperbarui.
 
 ## Mencadangkan data
 
-Tombol cadangan belum tersedia. Fitur ini dikerjakan pada tahap 5. Sampai saat itu, jangan hapus data situs di Chrome, karena catatan ronde ikut terhapus.
+Data HP dan laptop terpisah, dan hanya tersimpan di perangkat masing-masing. Menghapus data situs di Chrome juga menghapus catatan ronde.
+
+1. Buka **Atur**, lalu tekan **Simpan cadangan**. Hasilnya satu file `satu-ronde-cadangan-....json`.
+2. Untuk memulihkan atau menggabungkan, pindahkan file itu ke perangkat tujuan, buka **Atur**, lalu tekan **Gabungkan data**.
+
+Menggabungkan file yang sama dua kali tidak menggandakan catatan. File yang rusak ditolak tanpa mengubah data. File ini berisi data pribadi, jadi jangan diunggah ke repo.
